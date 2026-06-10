@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ThoraxIQ — Chest X-ray Assistant</title>
+<style>
+  :root{
+    --bg:#eef2f6; --surface:#ffffff; --ink:#0f172a; --muted:#64748b;
+    --line:#e2e8f0; --line-strong:#cbd5e1;
+    --accent:#0e7490; --accent-strong:#155e75; --accent-soft:#ecfeff;
+    --flag:#c2410c; --flag-bg:#fff7ed; --flag-line:#fed7aa;
+    --ok:#15803d; --warn-bg:#fffbeb; --warn-line:#fde68a; --warn-ink:#92400e;
+    --shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--ink); line-height:1.5; -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+
+  /* Header */
+  header{background:linear-gradient(180deg,#0b3b46,#0e2a33);color:#e6f6f9}
+  .topbar{display:flex;align-items:center;gap:14px;padding:16px 0}
+  .logo{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:10px;
+        background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
+  .brand h1{font-size:18px;margin:0;letter-spacing:.2px;font-weight:650}
+  .brand p{margin:0;font-size:12.5px;color:#9fd3dc}
+  .pill{margin-left:auto;font-size:12px;font-weight:600;padding:6px 11px;border-radius:999px;
+        background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.18);color:#dff5f8;white-space:nowrap}
+
+  /* Disclaimer banner */
+  .banner{background:var(--warn-bg);border-top:1px solid var(--warn-line);border-bottom:1px solid var(--warn-line);
+          color:var(--warn-ink);font-size:13px}
+  .banner .wrap{display:flex;gap:10px;align-items:flex-start;padding:11px 20px}
+  .banner svg{flex:0 0 auto;margin-top:1px}
+
+  main{padding:26px 0 60px}
+  .grid{display:grid;grid-template-columns:380px 1fr;gap:22px;align-items:start}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);margin:0;padding:16px 18px 0}
+  .card .body{padding:16px 18px 18px}
+
+  /* Upload */
+  .drop{border:2px dashed var(--line-strong);border-radius:12px;background:#fbfdfe;padding:26px 16px;text-align:center;
+        cursor:pointer;transition:.15s;color:var(--muted)}
+  .drop:hover,.drop.drag{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-strong)}
+  .drop strong{color:var(--ink);display:block;font-size:14.5px;margin-top:8px}
+  .drop span{font-size:12.5px}
+  .preview{margin-top:14px;display:none}
+  .preview img{width:100%;border-radius:10px;border:1px solid var(--line);background:#0b1220}
+  .preview .fname{font-size:12px;color:var(--muted);margin-top:7px;word-break:break-all}
+
+  .row-actions{display:flex;gap:10px;margin-top:14px}
+  button{font:inherit;border:none;border-radius:10px;padding:11px 16px;font-weight:600;cursor:pointer;transition:.15s}
+  .btn-primary{background:var(--accent);color:#fff;flex:1}
+  .btn-primary:hover{background:var(--accent-strong)}
+  .btn-ghost{background:#f1f5f9;color:var(--ink)}
+  .btn-ghost:hover{background:#e2e8f0}
+  button:disabled{opacity:.5;cursor:not-allowed}
+
+  /* Status pills */
+  .status{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .dot{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:600;padding:5px 10px;border-radius:999px;
+       background:#f1f5f9;color:var(--muted);border:1px solid var(--line)}
+  .dot i{width:8px;height:8px;border-radius:50%;background:var(--line-strong)}
+  .dot.on{color:var(--ok);background:#f0fdf4;border-color:#bbf7d0}.dot.on i{background:var(--ok)}
+  .dot.off{color:#b91c1c;background:#fef2f2;border-color:#fecaca}.dot.off i{background:#dc2626}
+  .dot.warn{color:var(--warn-ink);background:var(--warn-bg);border-color:var(--warn-line)}.dot.warn i{background:#d97706}
+
+  /* Results */
+  .placeholder{color:var(--muted);font-size:14px;text-align:center;padding:46px 20px}
+  .placeholder svg{opacity:.35;margin-bottom:10px}
+
+  .setup{display:none;margin:0 18px 18px;background:var(--flag-bg);border:1px solid var(--flag-line);border-radius:10px;
+         padding:14px 15px;color:#7c2d12;font-size:13px}
+  .setup code{background:#fff;border:1px solid var(--flag-line);padding:2px 7px;border-radius:6px;font-size:12px}
+
+  .chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 18px 4px}
+  .chip{font-size:12.5px;font-weight:600;padding:6px 11px;border-radius:999px;background:var(--flag-bg);
+        color:var(--flag);border:1px solid var(--flag-line)}
+  .chip.none{background:#f0fdf4;color:var(--ok);border-color:#bbf7d0}
+
+  .bars{padding:6px 18px 4px}
+  .bar{padding:9px 0;border-bottom:1px solid #f1f5f9}
+  .bar:last-child{border-bottom:none}
+  .bar .top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:6px}
+  .bar .name{font-size:13.5px;font-weight:600}
+  .bar .name .badge{font-size:10.5px;font-weight:700;color:#fff;background:var(--flag);padding:1px 7px;border-radius:999px;margin-left:8px;vertical-align:middle}
+  .bar .pct{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted);font-weight:600}
+  .track{position:relative;height:9px;background:#eef2f6;border-radius:999px;overflow:hidden}
+  .fill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--line-strong);transition:width .5s ease}
+  .fill.flag{background:linear-gradient(90deg,#ea580c,#c2410c)}
+  .fill.hi{background:linear-gradient(90deg,#0891b2,#0e7490)}
+  .thr{position:absolute;top:-2px;bottom:-2px;width:2px;background:#94a3b8;opacity:.7}
+
+  .interp{padding:2px 18px 18px}
+  .interp h3{font-size:14px;margin:14px 0 8px}
+  .interp .impression{font-size:14px;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .finding{border-left:3px solid var(--accent);padding:8px 0 8px 13px;margin:12px 0}
+  .finding .h{font-weight:650;font-size:13.5px}
+  .finding .h .conf{font-weight:600;color:var(--muted);font-size:12px;margin-left:6px}
+  .finding .txt{font-size:13px;color:#334155;margin-top:3px}
+  .cites{margin-top:5px;display:flex;flex-wrap:wrap;gap:6px}
+  .cite{font-size:11px;font-family:ui-monospace,Consolas,monospace;background:var(--accent-soft);color:var(--accent-strong);
+        border:1px solid #a5f3fc;padding:1px 7px;border-radius:6px}
+  .caveats{font-size:12.5px;color:var(--muted);margin:10px 0 0;padding-left:18px}
+  .disc{margin-top:14px;font-size:12px;color:var(--warn-ink);background:var(--warn-bg);border:1px solid var(--warn-line);
+        border-radius:10px;padding:11px 13px}
+  .mode{font-size:11px;color:var(--muted);margin-top:8px}
+
+  .spinner{width:18px;height:18px;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;
+           display:inline-block;animation:spin .7s linear infinite;vertical-align:-3px;margin-right:7px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:11px 18px;
+         border-radius:10px;font-size:13px;box-shadow:var(--shadow);opacity:0;pointer-events:none;transition:.25s;max-width:90vw}
+  .toast.show{opacity:1}
+  footer{color:var(--muted);font-size:12px;text-align:center;padding:24px 0 40px}
+  footer a{color:var(--accent-strong)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap topbar">
+    <div class="logo" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7fe3ef" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3v7"/><path d="M9 4c0 5-3 6-5 8-1 3 0 8 2 8 1.5 0 2-2 2.5-4S11 14 12 14"/>
+        <path d="M15 4c0 5 3 6 5 8 1 3 0 8-2 8-1.5 0-2-2-2.5-4S13 14 12 14"/>
+      </svg>
+    </div>
+    <div class="brand">
+      <h1>ThoraxIQ</h1>
+      <p>Multi-label chest X-ray analysis &middot; CNN + RAG-grounded interpretation</p>
+    </div>
+    <span class="pill">Assistive &middot; Non-diagnostic</span>
+  </div>
+</header>
+
+<div class="banner"><div class="wrap">
+  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#b45309" stroke-width="2" stroke-linecap="round"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+  <div><strong>Not a medical diagnosis.</strong> This tool assists review only. Predictions come from noisy, text-mined labels and must be confirmed by a qualified radiologist or physician.</div>
+</div></div>
+
+<main><div class="wrap grid">
+  <!-- LEFT: upload -->
+  <section class="card">
+    <h2>Chest X-ray</h2>
+    <div class="body">
+      <div id="drop" class="drop">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 9l5-5 5 5"/><path d="M12 4v12"/></svg>
+        <strong>Drop an X-ray image here</strong>
+        <span>or click to choose a PNG / JPG</span>
+        <input id="file" type="file" accept="image/*" hidden />
+      </div>
+      <div id="preview" class="preview">
+        <img id="previewImg" alt="X-ray preview" />
+        <div id="fname" class="fname"></div>
+      </div>
+      <div class="row-actions">
+        <button id="analyze" class="btn-primary" disabled>Analyze</button>
+        <button id="clear" class="btn-ghost">Clear</button>
+      </div>
+      <div id="status" class="status"></div>
+    </div>
+  </section>
+
+  <!-- RIGHT: results -->
+  <section class="card">
+    <h2>Results</h2>
+    <div id="setup" class="setup"></div>
+    <div id="placeholder" class="placeholder">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+      <div>Upload a chest X-ray and press <strong>Analyze</strong> to see the 14 findings.</div>
+    </div>
+    <div id="chips" class="chips" hidden></div>
+    <div id="bars" class="bars" hidden></div>
+    <div class="body" id="interpWrap" hidden style="padding-top:6px">
+      <button id="interpret" class="btn-ghost" style="width:100%">Generate grounded interpretation</button>
+      <div id="interp" class="interp"></div>
+    </div>
+  </section>
+</div></main>
+
+<footer class="wrap">
+  ThoraxIQ &middot; ChestX-ray14 &middot; <a href="/docs">API docs</a> &middot; <a href="/health">status</a>
+</footer>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+let currentFile = null;
+
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),3200);}
+
+// ---- health / status pills ----
+async function loadStatus(){
+  const box=$("#status");
+  try{
+    const h=await (await fetch("/health")).json();
+    const pill=(label,on,cls)=>`<span class="dot ${cls}"><i></i>${label}</span>`;
+    let model;
+    if(!h.model_loaded){model=pill("Model: not loaded","","off");}
+    else model=pill("Model: "+(h.model_name||"ready"),"","on");
+    box.innerHTML =
+      pill("PyTorch "+(h.torch_installed?"ready":"missing"),"",h.torch_installed?"on":"off")+
+      model+
+      pill("RAG "+(h.rag_index_loaded?"ready":"off"),"",h.rag_index_loaded?"on":"warn");
+  }catch(e){box.innerHTML=`<span class="dot off"><i></i>Server unreachable</span>`;}
+}
+
+// ---- file handling ----
+const drop=$("#drop"), fileInput=$("#file");
+drop.addEventListener("click",()=>fileInput.click());
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("drag");}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("drag");}));
+drop.addEventListener("drop",e=>{if(e.dataTransfer.files[0])setFile(e.dataTransfer.files[0]);});
+fileInput.addEventListener("change",e=>{if(e.target.files[0])setFile(e.target.files[0]);});
+
+function setFile(f){
+  if(!f.type.startsWith("image/")){toast("Please choose an image file.");return;}
+  currentFile=f;
+  $("#previewImg").src=URL.createObjectURL(f);
+  $("#fname").textContent=f.name;
+  $("#preview").style.display="block";
+  $("#analyze").disabled=false;
+}
+$("#clear").addEventListener("click",()=>{
+  currentFile=null;fileInput.value="";
+  $("#preview").style.display="none";$("#analyze").disabled=true;
+  $("#chips").hidden=$("#bars").hidden=$("#interpWrap").hidden=true;
+  $("#setup").style.display="none";$("#placeholder").style.display="block";$("#interp").innerHTML="";
+});
+
+// ---- analyze ----
+$("#analyze").addEventListener("click",analyze);
+async function analyze(){
+  if(!currentFile)return;
+  const btn=$("#analyze");btn.disabled=true;btn.innerHTML='<span class="spinner"></span>Analyzing…';
+  $("#setup").style.display="none";
+  try{
+    const fd=new FormData();fd.append("file",currentFile);
+    const r=await fetch("/predict",{method:"POST",body:fd});
+    if(r.status===503){const d=await r.json();showSetup(d.detail);return;}
+    if(!r.ok){toast("Request failed ("+r.status+")");return;}
+    renderPredictions(await r.json());
+  }catch(e){toast("Network error — is the server running?");}
+  finally{btn.disabled=false;btn.textContent="Analyze";}
+}
+
+function showSetup(detail){
+  $("#placeholder").style.display="none";
+  $("#chips").hidden=$("#bars").hidden=$("#interpWrap").hidden=true;
+  const s=$("#setup");s.style.display="block";
+  s.innerHTML=`<strong>Prediction engine not ready.</strong><br>${detail||""}<br><br>
+    To enable predictions: install PyTorch with <code>pip install torch torchvision</code>, then add a trained
+    model checkpoint (or a demo one). See the project README, step 3.`;
+}
+
+function renderPredictions(data){
+  $("#placeholder").style.display="none";$("#setup").style.display="none";
+  const preds=data.predictions||[];
+  // chips
+  const chips=$("#chips");chips.hidden=false;
+  if(data.flagged&&data.flagged.length){
+    chips.innerHTML='<span style="font-size:12.5px;color:var(--muted);align-self:center;margin-right:2px">Flagged:</span>'+
+      data.flagged.map(l=>`<span class="chip">${l}</span>`).join("");
+  }else{chips.innerHTML='<span class="chip none">No findings above threshold</span>';}
+  // bars
+  const bars=$("#bars");bars.hidden=false;
+  bars.innerHTML=preds.map(p=>{
+    const pct=Math.round(p.probability*1000)/10;
+    const thr=Math.min(100,Math.max(0,p.threshold*100));
+    const cls=p.flagged?"flag":(p.probability>=0.5?"hi":"");
+    const badge=p.flagged?'<span class="badge">FLAGGED</span>':'';
+    return `<div class="bar"><div class="top"><div class="name">${p.label}${badge}</div>
+      <div class="pct">${pct.toFixed(1)}%</div></div>
+      <div class="track"><div class="fill ${cls}" style="width:${pct}%"></div>
+      <div class="thr" style="left:${thr}%"></div></div></div>`;
+  }).join("");
+  $("#interpWrap").hidden=false;$("#interp").innerHTML="";
+}
+
+// ---- interpret ----
+$("#interpret").addEventListener("click",async()=>{
+  if(!currentFile)return;
+  const btn=$("#interpret");btn.disabled=true;btn.innerHTML='<span class="spinner" style="border-color:rgba(15,23,42,.25);border-top-color:#0f172a"></span>Generating…';
+  try{
+    const fd=new FormData();fd.append("file",currentFile);
+    const r=await fetch("/interpret",{method:"POST",body:fd});
+    if(r.status===503){const d=await r.json();toast(d.detail||"Interpretation unavailable");return;}
+    if(!r.ok){toast("Interpretation failed ("+r.status+")");return;}
+    renderInterpretation((await r.json()).interpretation);
+  }catch(e){toast("Network error during interpretation.");}
+  finally{btn.disabled=false;btn.textContent="Generate grounded interpretation";}
+});
+
+function renderInterpretation(it){
+  if(!it){return;}
+  const cite=c=>`<span class="cite">${c}</span>`;
+  let html=`<h3>Interpretation</h3><div class="impression">${esc(it.overall_impression||"")}</div>`;
+  (it.findings||[]).forEach(f=>{
+    html+=`<div class="finding"><div class="h">${esc(f.label)} <span class="conf">p=${(+f.probability).toFixed(2)} &middot; ${esc(f.model_confidence||"")}</span></div>
+      <div class="txt">${esc(f.assessment||"")}</div>
+      <div class="cites">${(f.citations||[]).map(cite).join("")}</div></div>`;
+  });
+  if((it.caveats||[]).length){html+=`<ul class="caveats">${it.caveats.map(c=>`<li>${esc(c)}</li>`).join("")}</ul>`;}
+  html+=`<div class="disc"><strong>Disclaimer.</strong> ${esc(it.disclaimer||"")}</div>`;
+  const mode=(it._meta&&it._meta.mode)||"";
+  if(mode)html+=`<div class="mode">generated via: ${esc(mode)}</div>`;
+  $("#interp").innerHTML=html;
+}
+function esc(s){return String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));}
+
+loadStatus();
+</script>
+</body>
+</html>

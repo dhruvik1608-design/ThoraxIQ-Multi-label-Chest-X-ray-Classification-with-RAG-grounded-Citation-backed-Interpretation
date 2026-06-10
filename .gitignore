@@ -1,0 +1,23 @@
+# Data & large artifacts
+data/splits/*.csv
+data/rag_index/
+checkpoints/
+mlruns/
+reports/figures/
+*.png
+!src/rag/knowledge_base/**
+
+# Secrets
+.env
+kaggle.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# OS
+Thumbs.db
+.DS_Store

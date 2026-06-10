@@ -1,0 +1,33 @@
+# --- Deep learning ---------------------------------------------------------
+# For GPU (CUDA) support on Windows, install torch/torchvision from the CUDA
+# index FIRST (see README "Install"), then `pip install -r requirements.txt`.
+torch>=2.12
+torchvision
+
+# --- Data / numerics -------------------------------------------------------
+numpy
+pandas
+pillow
+scikit-learn
+
+# --- Config & experiment tracking -----------------------------------------
+omegaconf
+mlflow
+
+# --- Progress & plotting ---------------------------------------------------
+tqdm
+matplotlib
+
+# --- RAG / embeddings ------------------------------------------------------
+sentence-transformers
+
+# --- LLM interpretation layer ---------------------------------------------
+anthropic
+
+# --- API demo --------------------------------------------------------------
+fastapi
+uvicorn[standard]
+python-multipart
+
+# --- Dataset download ------------------------------------------------------
+kaggle

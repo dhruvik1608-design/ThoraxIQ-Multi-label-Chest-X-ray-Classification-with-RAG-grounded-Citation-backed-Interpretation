@@ -1,0 +1,74 @@
+# =============================================================================
+# Default configuration for the NIH ChestX-ray14 project.
+# Override any value on the command line, e.g.:
+#   python scripts/03_train.py model.name=vgg19 train.epochs=10
+# =============================================================================
+
+seed: 42
+
+paths:
+  # Folder that contains the chest X-ray PNGs. For the full Kaggle dataset the
+  # images live in images_001/images, images_002/images, ... — point this at the
+  # parent folder and the indexer will find them recursively.
+  image_root: "C:/data/nih-chestxray14"
+  metadata_csv: "C:/data/nih-chestxray14/Data_Entry_2017.csv"
+  bbox_csv: "C:/data/nih-chestxray14/BBox_List_2017.csv"   # optional
+  splits_dir: "data/splits"
+  image_index_csv: "data/splits/image_index.csv"
+  checkpoints_dir: "checkpoints"
+  reports_dir: "reports"
+  mlruns_dir: "mlruns"
+
+data:
+  image_size: 224
+  batch_size: 32
+  num_workers: 2          # Windows: keep low; scripts are guarded with __main__
+  val_fraction: 0.15
+  test_fraction: 0.15
+  use_official_split: false   # true -> use NIH train_val_list.txt / test_list.txt
+  augment: true
+
+model:
+  name: "resnet18"        # resnet18 | vgg19 | custom_cnn
+  pretrained: true
+  dropout: 0.3
+
+loss:
+  type: "bce"             # bce | focal
+  use_pos_weight: true    # weight positives by class imbalance (BCE only)
+  focal_gamma: 2.0
+  focal_alpha: 0.25
+
+train:
+  epochs: 15
+  lr: 0.0003
+  weight_decay: 0.00001
+  optimizer: "adamw"
+  scheduler: "cosine"     # cosine | plateau | none
+  amp: true               # mixed precision -> fits the 8GB GPU, faster
+  grad_clip: 5.0
+  early_stop_patience: 5
+  freeze_backbone_epochs: 0   # >0 trains only the new head for N warmup epochs
+
+eval:
+  threshold_strategy: "f1"    # f1 (per-label best on val) | fixed
+  fixed_threshold: 0.5
+
+tracking:
+  backend: "mlflow"       # mlflow | none
+  experiment_name: "chestxray14"
+  run_name: null
+
+rag:
+  kb_dir: "src/rag/knowledge_base"
+  index_dir: "data/rag_index"
+  embed_model: "sentence-transformers/all-MiniLM-L6-v2"
+  chunk_size: 110         # words per chunk
+  chunk_overlap: 25
+  top_k: 5
+
+llm:
+  provider: "anthropic"
+  model: "claude-opus-4-8"   # adaptive thinking; no temperature param on 4.8
+  max_tokens: 4000           # room for adaptive thinking + the JSON summary
+  offline_fallback: true     # no API key -> deterministic templated summary instead
